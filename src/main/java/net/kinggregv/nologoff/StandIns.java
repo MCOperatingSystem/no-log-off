@@ -8,7 +8,6 @@ import com.google.gson.JsonParser;
 import com.mojang.authlib.GameProfile;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.JsonOps;
-import net.minecraft.network.DisconnectionDetails;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.network.protocol.PacketFlow;
@@ -90,8 +89,8 @@ public final class StandIns {
 		return reason.getContents() instanceof TranslatableContents text ? text.getKey() : "";
 	}
 
-	public static boolean isDuplicateLogin(DisconnectionDetails details) {
-		return key(details.reason()).equals("multiplayer.disconnect.duplicate_login");
+	public static boolean isDuplicateLogin(Component reason) {
+		return key(reason).equals("multiplayer.disconnect.duplicate_login");
 	}
 
 	// ---- events ------------------------------------------------------------
@@ -126,26 +125,27 @@ public final class StandIns {
 	 *
 	 * @return whether to announce that it left
 	 */
-	public static boolean beforeStandInLeaves(ServerPlayer standIn, DisconnectionDetails details) {
+	public static boolean beforeStandInLeaves(ServerPlayer standIn, Component reason) {
 		if (died.remove(standIn.getUUID())) {
 			// Carpet heals dying simulated players. Saved as dead, the player gets the death screen
 			// when they come back and respawns as usual, instead of standing where they died.
 			standIn.setHealth(0);
 			return false;
 		}
-		return !isDuplicateLogin(details);
+		return !isDuplicateLogin(reason);
 	}
 
-	public static void afterLeave(MinecraftServer server, ServerPlayer player, DisconnectionDetails details) {
+	public static void afterLeave(MinecraftServer server, ServerPlayer player, Component reason) {
 		UUID id = player.getUUID();
-		if (!present.containsKey(id) || key(details.reason()).equals("multiplayer.disconnect.server_shutdown")) return;
+		// when the server stops, everyone stays on the list to be back at the next start
+		if (!present.containsKey(id) || !server.isRunning()) return;
 
 		if (player instanceof EntityPlayerMPFake) {
-			if (isDuplicateLogin(details) && !player.isDeadOrDying()) {
+			if (isDuplicateLogin(reason) && !player.isDeadOrDying()) {
 				returning.add(id);
 				return;
 			}
-		} else if (NoLogOffSettings.noLogOff && loggedOff(details.reason()) && server.isRunning()
+		} else if (NoLogOffSettings.noLogOff && loggedOff(reason)
 				&& spawn(server, player.getGameProfile(), player)) {
 			return;
 		}

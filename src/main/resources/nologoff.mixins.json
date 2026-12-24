@@ -5,6 +5,7 @@
 	"mixins": [
 		"NetHandlerPlayServerFakeMixin",
 		"PlayerListMixin",
+		"ServerCommonPacketListenerImplMixin",
 		"ServerConfigurationPacketListenerImplMixin",
 		"ServerGamePacketListenerImplMixin",
 		"ServerLoginPacketListenerImplMixin",

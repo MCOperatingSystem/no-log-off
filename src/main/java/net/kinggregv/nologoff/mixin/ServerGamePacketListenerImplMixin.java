@@ -1,6 +1,7 @@
 package net.kinggregv.nologoff.mixin;
 
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
+import net.kinggregv.nologoff.ServerDisconnect;
 import net.kinggregv.nologoff.StandIns;
 import net.minecraft.network.Connection;
 import net.minecraft.network.DisconnectionDetails;
@@ -35,7 +36,7 @@ public abstract class ServerGamePacketListenerImplMixin extends ServerCommonPack
 			ci.cancel();
 			return;
 		}
-		this.nologoff$announceLeave = StandIns.beforeStandInLeaves(this.player, details);
+		this.nologoff$announceLeave = StandIns.beforeStandInLeaves(this.player, this.nologoff$reason(details));
 	}
 
 	@WrapWithCondition(method = "removePlayerFromWorld", at = @At(value = "INVOKE",
@@ -46,6 +47,12 @@ public abstract class ServerGamePacketListenerImplMixin extends ServerCommonPack
 
 	@Inject(method = "onDisconnect", at = @At("TAIL"))
 	private void nologoff$afterLeave(DisconnectionDetails details, CallbackInfo ci) {
-		StandIns.afterLeave(this.server, this.player, details);
+		StandIns.afterLeave(this.server, this.player, this.nologoff$reason(details));
+	}
+
+	@Unique
+	private Component nologoff$reason(DisconnectionDetails details) {
+		Component fromServer = ((ServerDisconnect) this).nologoff$reason();
+		return fromServer != null ? fromServer : details.reason();
 	}
 }

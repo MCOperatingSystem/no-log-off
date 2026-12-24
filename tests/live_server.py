@@ -24,7 +24,7 @@ import zlib
 from pathlib import Path
 
 directory, packets, port = Path(sys.argv[1]), json.loads(Path(sys.argv[2]).read_text()), int(sys.argv[3])
-ECHOES_POSITION = 778  # Minecraft 26.4: the client answers a teleport with where it ended up
+ECHOES_POSITION = 777  # Minecraft 26.3: the client answers a teleport with where it ended up
 
 
 def varint(n):
@@ -314,10 +314,11 @@ try:
     server.run("kick Bob", "Kicked")
     server.settle()
     check("a kicked player gets no stand-in", "Bob" not in server.online())
-    bob = join("Bob")
-    server.run("kick Bob behave", "Kicked")
-    server.settle()
-    check("nor with a custom reason", "Bob" not in server.online())
+    for _ in range(5):  # what the game reports about a kick depends on timing
+        join("Bob")
+        server.run("kick Bob behave", "Kicked")
+        server.settle()
+        check("nor with a custom reason", "Bob" not in server.online())
 
     bob = join("Bob")
     server.run("tp Bob 1000 101 1000", "Teleported")
