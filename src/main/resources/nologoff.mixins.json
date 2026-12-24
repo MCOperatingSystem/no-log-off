@@ -1,0 +1,17 @@
+{
+	"required": true,
+	"package": "net.kinggregv.nologoff.mixin",
+	"compatibilityLevel": "JAVA_21",
+	"mixins": [
+		"NetHandlerPlayServerFakeMixin",
+		"PlayerListMixin",
+		"ServerCommonPacketListenerImplMixin",
+		"ServerConfigurationPacketListenerImplMixin",
+		"ServerGamePacketListenerImplMixin",
+		"ServerLoginPacketListenerImplMixin",
+		"SleepStatusMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}
