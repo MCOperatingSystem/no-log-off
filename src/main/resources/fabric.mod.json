@@ -1,0 +1,24 @@
+{
+	"schemaVersion": 1,
+	"id": "nologoff",
+	"version": "${version}",
+	"name": "No Log-Off",
+	"description": "When a player logs off, a Carpet simulated player takes their place until they come back. Only the server needs it.",
+	"authors": ["Kinggregv2"],
+	"contact": {
+		"sources": "https://github.com/MCOperatingSystem/no-log-off"
+	},
+	"license": "GPL-3.0-or-later",
+	"environment": "server",
+	"entrypoints": {
+		"main": ["net.kinggregv.nologoff.NoLogOff"]
+	},
+	"mixins": ["nologoff.mixins.json"],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "${minecraft}",
+		"java": ">=${java}",
+		"fabric-api": "*",
+		"carpet": "*"
+	}
+}
