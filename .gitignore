@@ -42,3 +42,4 @@ replay_*.log
 # stonecutter
 /release/
 versions/*/build/
+__pycache__/
