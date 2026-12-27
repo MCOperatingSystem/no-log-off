@@ -3,11 +3,7 @@ package net.kinggregv.nologoff;
 import carpet.fakes.ServerPlayerInterface;
 import carpet.patches.EntityPlayerMPFake;
 import carpet.patches.FakeClientConnection;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonParser;
 import com.mojang.authlib.GameProfile;
-import com.mojang.serialization.Codec;
-import com.mojang.serialization.JsonOps;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.network.protocol.PacketFlow;
@@ -22,16 +18,11 @@ import net.minecraft.server.players.PlayerList;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.level.GameType;
-import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -48,7 +39,8 @@ import java.util.UUID;
  * gets a stand-in again when the server starts, even after a crash.
  */
 public final class StandIns {
-	private static final Codec<List<GameProfile>> FILE_CODEC = ExtraCodecs.STORED_GAME_PROFILE.codec().listOf();
+	private static final WorldFile<List<GameProfile>> FILE = new WorldFile<>("no-log-off.json",
+			ExtraCodecs.STORED_GAME_PROFILE.codec().listOf(), List.of());
 
 	private static final Map<UUID, GameProfile> present = new LinkedHashMap<>();
 	/** Players whose stand-in just made room for them, but who aren't in the world yet. */
@@ -99,7 +91,7 @@ public final class StandIns {
 		present.clear();
 		returning.clear();
 		died.clear();
-		List<GameProfile> saved = load(server);
+		List<GameProfile> saved = FILE.load(server);
 		if (!NoLogOffSettings.noLogOff) saved = List.of();
 		for (GameProfile profile : saved) {
 			if (server.getPlayerList().getBans().isBanned(new NameAndId(profile))) continue;
@@ -114,6 +106,7 @@ public final class StandIns {
 		returning.remove(player.getUUID());
 		present.put(player.getUUID(), player.getGameProfile());
 		save(server);
+		if (!Keys.get(player).isEmpty()) player.sendSystemMessage(KeyCommands.describe(Keys.get(player)));
 	}
 
 	static void onDeath(ServerPlayer player) {
@@ -168,6 +161,10 @@ public final class StandIns {
 		return (int) players.stream().filter(StandIns::isStandIn).count();
 	}
 
+	private static void save(MinecraftServer server) {
+		FILE.save(server, List.copyOf(present.values()));
+	}
+
 	// ---- spawning ----------------------------------------------------------
 
 	/**
@@ -218,36 +215,6 @@ public final class StandIns {
 			}
 			NoLogOff.LOGGER.info("A simulated player is standing in for {}", profile.name());
 			return true;
-		}
-	}
-
-	// ---- saving ------------------------------------------------------------
-
-	private static Path file(MinecraftServer server) {
-		return server.getWorldPath(LevelResource.ROOT).resolve("no-log-off.json");
-	}
-
-	private static List<GameProfile> load(MinecraftServer server) {
-		Path file = file(server);
-		if (!Files.exists(file)) return List.of();
-		try {
-			JsonElement json = JsonParser.parseString(Files.readString(file));
-			return FILE_CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
-		} catch (IOException | RuntimeException e) {
-			NoLogOff.LOGGER.error("Could not read {}", file, e);
-			return List.of();
-		}
-	}
-
-	private static void save(MinecraftServer server) {
-		Path file = file(server);
-		Path temp = file.resolveSibling(file.getFileName() + ".tmp");
-		try {
-			JsonElement json = FILE_CODEC.encodeStart(JsonOps.INSTANCE, List.copyOf(present.values())).getOrThrow();
-			Files.writeString(temp, json.toString());
-			Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING);
-		} catch (IOException | RuntimeException e) {
-			NoLogOff.LOGGER.error("Could not write {}", file, e);
 		}
 	}
 }
